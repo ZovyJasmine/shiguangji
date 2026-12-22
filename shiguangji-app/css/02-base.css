@@ -1,0 +1,21 @@
+/* ============================================================
+   2/8 · 基础重置与页面容器
+   ------------------------------------------------------------
+   盒模型重置、body 默认、`.wrap` 宽度、`.hidden`、`main` 的 min-width。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:var(--font);color:var(--ink);min-height:100vh;}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 24px 60px;}
+.hidden{display:none!important;}
+main{min-width:0;}
+.workbench>*{min-width:0;}
+

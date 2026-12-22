@@ -1,0 +1,36 @@
+# 本机环境、访问口令与私钥
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.key
+
+# Python 环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+
+# 本人日记、作品、上传素材及媒体回收站（运行时自动创建）
+/shiguangji-app/data/
+/shiguangji-app/media/
+/shiguangji-app/backend/media/
+/shiguangji-app/.trash-media/
+/shiguangji-app/.purged-manifests/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# 自动化测试生成的临时素材与截图
+/shiguangji-app/backend/tests/fixtures/_qa_*
+.shots/
+
+# 大型本地答辩录屏和系统文件
+/第一组-拾光机.avi
+Thumbs.db
+.DS_Store

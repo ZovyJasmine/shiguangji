@@ -1,0 +1,28 @@
+/* ============================================================
+   1/8 · 设计变量
+   ------------------------------------------------------------
+   颜色 / 圆角 / 边框 / 阴影 / 字体都在这里。改主题只动这一份。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+/* 拾光机 · 样式表
+   从 index.html 内联样式抽出，2026-11-25
+   改样式只改这里，不用动 HTML */
+
+/* ===== 粘土动画风设计系统 v3（参考分镜工作台布局） ===== */
+:root{
+  --bg:#FAF3E7; --ink:#2D2A26; --card:#FFFDF8;
+  --red:#FF7A59; --yellow:#F4B942; --green:#9ECB8B;
+  --purple:#B4A7D6; --blue:#7FC4E0; --pink:#F7A8B8;
+  --muted:#8A857C; --faint:#B0A99C;
+  --radius:26px; --border:3px solid var(--ink);
+  --shadow:6px 6px 0 var(--ink); --shadow-sm:4px 4px 0 var(--ink);
+  --font:'Yuanti SC','YouYuan','幼圆','Comic Sans MS','Microsoft YaHei',sans-serif;
+}

@@ -1,0 +1,140 @@
+/* ============================================================
+   3/8 · 顶栏与主布局
+   ------------------------------------------------------------
+   顶栏（品牌 / 日期导航 / 导航项 / 分享按钮）、左栏、日历 7 列网格、绿点与「去年今天」。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+/* ===== 顶栏：品牌 + 日期导航 ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:14px;}
+.logo-ball{width:54px;height:54px;border-radius:50%;background:var(--red);
+  border:var(--border);box-shadow:var(--shadow-sm);position:relative;flex:none;}
+.logo-ball::after{content:'';width:15px;height:10px;border-radius:50%;
+  background:#FFC4B2;position:absolute;top:8px;left:8px;}
+.brand h1{font-size:24px;letter-spacing:2px;line-height:1.1;}
+.brand small{font-size:12.5px;color:var(--muted);letter-spacing:1px;}
+.date-nav{display:flex;align-items:center;gap:12px;background:var(--card);
+  border:var(--border);border-radius:22px;padding:8px 14px;box-shadow:var(--shadow-sm);}
+.date-nav button{width:34px;height:34px;border-radius:50%;border:var(--border);
+  background:var(--yellow);font-family:var(--font);font-size:15px;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);transition:transform .12s;}
+.date-nav button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+.date-nav .date-main{font-size:19px;font-weight:700;min-width:150px;text-align:center;}
+.date-nav .today-tag{font-size:12px;background:var(--red);color:#fff;border:2px solid var(--ink);
+  border-radius:10px;padding:2px 8px;margin-left:4px;white-space:nowrap;}
+/* 不是今天的时候标签退成灰的：红色只留给「今天」，才看得出哪个是今天 */
+.date-nav .today-tag.off{background:#F1E9D8;color:#5C584E;}
+.date-nav .today-back{width:auto;height:28px;padding:0 12px;border-radius:14px;font-size:12.5px;
+  background:var(--card);box-shadow:2px 2px 0 var(--ink);}
+.nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.nav a{text-decoration:none;color:var(--ink);font-size:13.5px;padding:9px 18px;
+  background:var(--card);border:var(--border);border-radius:18px;
+  box-shadow:var(--shadow-sm);transition:transform .12s;
+  /* 窄屏挤到一行里时别让「首页」竖着排成两行 */
+  white-space:nowrap;}
+.nav a:hover{transform:translateY(-3px);}
+.nav a.active{background:var(--yellow);}
+/* 「分享」是按钮不是导航项：别让它继承 a 的样式，也不参与激活态 */
+.nav .share-btn{font-family:var(--font);color:var(--ink);font-size:13.5px;padding:9px 18px;
+  background:var(--green);border:var(--border);border-radius:18px;
+  box-shadow:var(--shadow-sm);cursor:pointer;white-space:nowrap;transition:transform .12s;}
+.nav .share-btn:hover{transform:translateY(-3px);}
+.nav .share-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+/* 「设置」跟分享并排，但更轻：它是维护入口，不该比「分享」更抢眼 */
+.nav .set-btn{display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--font);color:var(--ink);font-size:13.5px;padding:9px 14px;
+  background:var(--card);border:var(--border);border-radius:18px;
+  box-shadow:var(--shadow-sm);cursor:pointer;white-space:nowrap;transition:transform .12s;}
+.nav .set-btn:hover{transform:translateY(-3px);}
+.nav .set-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+/* 图标用内联 SVG：字体里的 ⚙ 在部分机器上会退化成圆点（实测过），矢量图才稳 */
+.nav .set-btn .ico{width:14px;height:14px;flex:none;display:block;}
+
+/* ===== 主布局：左栏 + 工作台 ===== */
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start;position:relative;}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr);}}
+.clay{background:var(--card);border:var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:22px;}
+.sec-title{font-size:14.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#5C584E;}
+.dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);display:inline-block;flex:none;}
+
+/* 左栏 */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.cal-head h2{font-size:17px;}
+.cal-nav button{width:30px;height:30px;border-radius:50%;border:var(--border);
+  background:var(--yellow);font-family:var(--font);font-size:13px;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink);margin-left:6px;transition:transform .12s;}
+.cal-nav button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+.cal-nav button:disabled{background:#EFE7D6;opacity:.45;cursor:not-allowed;
+  box-shadow:2px 2px 0 #C9BFA8;transform:none;}
+.cal-hint{font-size:11.5px;color:var(--faint);margin-bottom:10px;}
+/* 表头和日期网格必须用同一套列宽和间距，否则「六」会跟最后一列对不齐。
+   一定用 minmax(0,1fr)：纯 1fr 时每格的 min-content（31px 的小圆 + 边框）
+   会把轨道撑宽，7 列加起来超过卡片宽度 → 最右边一列被裁掉，31 号点都点不到。 */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;
+  font-size:12px;color:var(--muted);margin-bottom:6px;}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
+.day{display:flex;flex-direction:column;align-items:center;gap:3px;
+  line-height:1;cursor:pointer;position:relative;padding:3px 0 1px;
+  border-radius:15px;transition:transform .15s;}
+.day:hover{transform:scale(1.1);}
+.day .bub{width:29px;height:29px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;border:2px solid transparent;flex:none;}
+.day.has-mood .bub{border:2.5px solid var(--ink);box-shadow:2px 2px 0 rgba(45,42,38,.8);}
+.day .face{width:17px;height:14px;display:block;}
+.day .face svg{width:100%;height:100%;display:block;}
+.day .num{font-size:10.5px;font-weight:700;letter-spacing:.2px;color:#5C584E;}
+.day .num.inbub{font-size:12.5px;font-weight:500;}
+.day.selected{outline:3px solid var(--ink);outline-offset:1px;transform:scale(1.08);}
+.day.locked{opacity:.32;cursor:not-allowed;}
+.day.locked:hover{transform:none;background:transparent;}
+.day.selected .num{font-weight:800;}
+/* 日历是 7 列网格，但每月 1 号不一定落在周日：前面要补空格子，否则整月错位 */
+.day.blank{visibility:hidden;pointer-events:none;}
+/* 今天：小圆外面套一圈红。用 box-shadow 而不是边框 ——
+   边框会给每格多算 5px 最小宽度，7 列又会被撑出卡片。
+   选了别的日子时，这圈红还留在今天上，一眼能找到「今天」 */
+.day.today .bub{box-shadow:0 0 0 2px var(--red);}
+.day.today.has-mood .bub{box-shadow:0 0 0 2px var(--red), 2px 2px 0 rgba(45,42,38,.8);}
+/* 写过但没标心情：右上角一个小绿点，免得「有记录」这件事只有点进去才知道。
+   标了心情的那天已经有小人脸了，不用再点一个点。
+   外面加一圈纸色描边，压在「今天」的红圈上才不会糊成一团 */
+.day.wrote:not(.has-mood)::after{content:'';position:absolute;top:0;right:3px;width:6px;height:6px;
+  border-radius:50%;background:var(--green);box-shadow:0 0 0 1.5px var(--card);}
+.progress-box{margin-top:18px;}
+.progress-box .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;}
+.progress-box .row b{font-size:16px;}
+.progress-bar{height:16px;border:2.5px solid var(--ink);border-radius:10px;
+  background:#F1E9D8;overflow:hidden;}
+.progress-bar i{display:block;height:100%;width:20%;background:var(--green);
+  border-right:2.5px solid var(--ink);}
+.recent{margin-top:20px;}
+.recent-item{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:14px;
+  cursor:pointer;transition:background .15s;}
+.recent-item:hover{background:#FBF3E0;}
+.recent-item.current{background:#FBF3E0;border:2px dashed #E0D5BD;}
+.recent-icon{width:38px;height:38px;border-radius:12px;border:2.5px solid var(--ink);flex:none;}
+.recent-item b{font-size:13.5px;display:block;}
+.recent-item small{font-size:11.5px;color:var(--muted);}
+.recent-item .mood-dot{margin-left:auto;width:9px;height:9px;border-radius:50%;
+  border:1.5px solid var(--ink);flex:none;}
+.recent-empty{font-size:12px;color:var(--faint);line-height:1.7;padding:6px 2px;}
+.yesterday{margin-top:18px;display:flex;justify-content:space-between;align-items:center;
+  background:#FBF7EE;border:2px solid #EDE3CE;border-radius:14px;padding:10px 14px;font-size:12.5px;
+  cursor:pointer;transition:background .15s;}
+.yesterday:hover{background:#F7F0E0;}
+/* 去年的今天没写过：还能看，但别装成一条可点的记录 */
+.yesterday.empty{cursor:default;color:var(--faint);background:#FCFAF3;border-style:dashed;}
+.yesterday.empty:hover{background:#FCFAF3;}
+.yesterday .ys-go{color:var(--muted);}
+.yesterday.empty .ys-go{font-size:11.5px;}
+.yesterday b{font-size:13px;}
+

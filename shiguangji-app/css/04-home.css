@@ -1,0 +1,200 @@
+/* ============================================================
+   4/8 · 首页工作台
+   ------------------------------------------------------------
+   日记编辑器、照片区、保存按钮、照片胶囊、配乐一行、音视频胶囊、「转字」、悬停预览、拖动光标、成片方式、AI 模式的日记与照片、风格网格、光影包、时长。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+/* 工作台：日记 + 风格 */
+.diary-strip{display:flex;gap:18px;align-items:stretch;}
+@media(max-width:760px){.diary-strip{flex-direction:column;}}
+.diary-strip .txt{flex:1;}
+.diary-text{font-size:13.5px;line-height:1.85;color:#5C584E;background:#FBF7EE;
+  border:2px dashed #E4D8BE;border-radius:14px;padding:12px 14px;min-height:84px;outline:none;
+  transition:border-color .15s,background .15s,box-shadow .15s;white-space:pre-wrap;word-break:break-word;}
+.diary-text:focus{border-style:solid;border-color:var(--ink);background:#FFFDF8;
+  box-shadow:3px 3px 0 rgba(45,42,38,.85);}
+.diary-text:empty:before{content:'点这里写点什么…（写下的每句话都会出现在短片里）';color:#B8B0A0;}
+.diary-edit-hint{font-size:11px;color:var(--faint);margin-left:auto;font-weight:400;}
+/* 窄屏上那一行「日期·字数」已经占满，提示语留着只会挤成一团 */
+@media(max-width:620px){.diary-edit-hint{display:none;}}
+.diary-strip .txt p{font-size:13.5px;line-height:1.85;color:#5C584E;background:#FBF7EE;
+  border:2px dashed #D9CFBC;border-radius:14px;padding:12px 14px;}
+.ai-note{margin-top:14px;display:flex;gap:11px;align-items:flex-start;
+  background:var(--purple);border:var(--border);border-radius:16px;
+  padding:11px 14px;box-shadow:var(--shadow-sm);font-size:13px;line-height:1.7;}
+.ai-face{width:34px;height:34px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);flex:none;position:relative;}
+.ai-face::before{content:'';width:4.5px;height:4.5px;border-radius:50%;background:var(--ink);position:absolute;top:11px;left:8px;}
+.ai-face::after{content:'';width:4.5px;height:4.5px;border-radius:50%;background:var(--ink);position:absolute;top:11px;right:8px;}
+.mood-badge{display:inline-flex;align-items:center;gap:6px;background:#FBF7EE;
+  border:2px solid var(--ink);border-radius:12px;padding:4px 10px;font-size:12px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);margin-top:10px;}
+.mood-badge:hover{background:#FBF3E0;}
+.mood-badge i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);background:var(--green);}
+/* 照片区：图生视频的首帧素材 */
+/* 保存日记：文字 / 照片 / 心情都只是草稿，点这一下才落成一篇（D-13） */
+.diary-save{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap;}
+.btn-save-diary{font-family:var(--font);font-size:12.5px;font-weight:700;padding:7px 17px;
+  border:2px solid var(--ink);border-radius:12px;background:#EFE7D6;color:#8A8478;
+  cursor:pointer;box-shadow:2px 2px 0 rgba(45,42,38,.28);transition:transform .1s,background .15s,color .15s;}
+.btn-save-diary:disabled{background:#F2ECE0;color:#AFA79A;border-color:#DED5C2;
+  box-shadow:none;cursor:default;}
+.btn-save-diary.on{background:var(--yellow);color:#3A3222;box-shadow:2px 2px 0 var(--ink);}
+.btn-save-diary:not(:disabled):active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.save-state{font-size:11.5px;color:var(--faint);line-height:1.6;min-width:0;}
+.save-state.warn{color:#B4693A;}
+.save-state.ok{color:#5E8B4E;}
+.photo-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;}
+.photo-thumb{position:relative;width:48px;height:48px;border-radius:12px;border:2px solid var(--ink);
+  overflow:hidden;background:#FBF7EE;box-shadow:2px 2px 0 rgba(45,42,38,.25);flex:none;}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.photo-thumb button{position:absolute;top:0;right:0;width:16px;height:16px;padding:0;line-height:1;
+  border:1.5px solid var(--ink);border-radius:50%;background:#fff;font-size:10px;cursor:pointer;color:var(--ink);}
+.photo-add{display:inline-flex;align-items:center;gap:5px;height:48px;padding:0 13px;cursor:pointer;
+  border:2px dashed #C9C1B0;border-radius:12px;background:#FBF7EE;color:var(--muted);
+  font-size:12px;font-weight:700;flex:none;}
+.photo-add:hover{border-color:var(--ink);color:var(--ink);background:#FFFDF8;}
+.photo-add.busy{opacity:.55;cursor:progress;}
+/* 正文里的照片不显示原图，改用行内文件胶囊（高度跟文字齐平），悬停才看大图 */
+.ph-wrap{display:inline-block;vertical-align:middle;margin:0 3px;cursor:grab;
+  user-select:none;max-width:100%;}
+.ph-wrap:active{cursor:grabbing;}
+.ph-wrap.dragging{opacity:.4;}
+.ph-chip{display:inline-flex;align-items:center;gap:5px;height:1.55em;max-width:15em;
+  padding:0 .5em;border-radius:.42em;background:#F1F0ED;color:#3A362F;
+  font-size:.88em;line-height:1;transition:background .14s;}
+.ph-wrap:hover .ph-chip{background:#E7E5E0;}
+.ph-chip .ph-ico{flex:none;width:1.3em;height:1.3em;display:block;}
+.ph-chip .ph-fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ph-chip .ph-x{flex:none;width:1.3em;height:1.3em;padding:0;border:0;background:none;
+  color:#8D8576;font-size:1em;font-weight:700;cursor:pointer;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;line-height:1;}
+.ph-chip .ph-x:hover{background:#2D2A26;color:#FFFDF8;}
+/* 配乐行（v2.1 P2）：出片按钮上方一行曲库，点 chip 试听 15 秒 */
+.bgm-row{display:flex;align-items:center;gap:7px;margin-top:13px;padding:10px 12px;
+  border:1.5px dashed #DED1B6;border-radius:13px;background:#FDFAF3;}
+.bgm-label{flex:none;font-size:12.5px;font-weight:700;color:var(--ink);}
+.bgm-chip{font-family:var(--font);font-size:11.5px;padding:4px 12px;cursor:pointer;
+  background:#FFFDF8;border:1.5px solid #DED1B6;border-radius:999px;color:var(--muted);}
+.bgm-chip:hover{border-color:var(--ink);color:var(--ink);background:#FBF7EE;}
+.bgm-chip.on{border-color:var(--ink);color:#FFFDF8;background:var(--ink);font-weight:700;}
+.bgm-tip{margin-left:auto;font-size:10.5px;color:var(--faint);}
+
+/* 音视频胶囊上的「转字」：把这段录音/视频里的话转成文字，写在胶囊后面 */
+.ph-chip .av-tt{flex:none;border:1.5px solid #DED1B6;background:none;color:#8D8576;
+  font-family:var(--font);font-size:.82em;line-height:1;padding:1px 5px;cursor:pointer;
+  border-radius:8px;}
+.ph-chip .av-tt:hover{border-color:var(--ink);color:var(--ink);background:#FBF7EE;}
+.ph-chip .av-tt:disabled{opacity:.55;cursor:default;}
+/* 悬停预览：小窗，浮在胶囊正上方 */
+#phPreview{position:fixed;z-index:400;display:none;padding:4px;border-radius:11px;
+  background:#FFFDF8;border:2px solid var(--ink);box-shadow:4px 4px 0 rgba(45,42,38,.18);
+  pointer-events:none;}
+#phPreview.on{display:block;}
+#phPreview img{display:block;width:auto;height:auto;max-width:240px;max-height:34vh;border-radius:7px;}
+/* 拖动照片时的插入位置光标 */
+#dropCaret{position:fixed;z-index:390;display:none;width:2px;border-radius:2px;
+  background:var(--ink);box-shadow:0 0 0 1.5px rgba(255,253,248,.85);pointer-events:none;}
+#dropCaret.on{display:block;}
+#dropCaret:before{content:'';position:absolute;left:-3px;top:-3px;width:8px;height:8px;
+  border-radius:50%;background:var(--ink);}
+/* 成片方式：幻灯片 / AI 动起来 */
+.qmark{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;
+  margin-left:6px;border-radius:50%;border:2px solid var(--ink);background:#FFFDF8;
+  font-size:11px;font-weight:700;cursor:pointer;color:var(--ink);flex:none;line-height:1;}
+.qmark:hover{background:var(--yellow);}
+.mode-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+.mode{border:2px solid #D9D1BF;border-radius:16px;background:#FBF7EE;padding:11px 13px;
+  cursor:pointer;transition:border-color .15s,box-shadow .15s;}
+.mode b{display:block;font-size:13.5px;color:var(--muted);}
+.mode span{display:block;font-size:11px;color:var(--faint);margin-top:3px;line-height:1.5;}
+.mode span i{font-style:normal;font-weight:700;}
+.mode:hover{border-color:var(--ink);}
+.mode.on{border-color:var(--ink);background:#FFFDF8;box-shadow:3px 3px 0 var(--ink);}
+.mode.on b{color:var(--ink);}
+.mode.on b:before{content:'✓ ';}
+.mode.on span{color:var(--muted);}
+.dur-box{margin-top:10px;}
+.cost-mask{position:fixed;inset:0;background:rgba(45,42,38,.42);display:flex;align-items:center;
+  justify-content:center;z-index:120;}
+.cost-card{background:#FFFDF8;border:3px solid var(--ink);border-radius:22px;
+  box-shadow:8px 8px 0 var(--ink);padding:20px 22px;width:min(92vw,440px);}
+.cost-card h4{font-size:15px;margin-bottom:12px;}
+.cost-card table{width:100%;border-collapse:collapse;font-size:12px;}
+.cost-card th,.cost-card td{padding:8px 6px;text-align:left;border-bottom:1px solid #E8DFCB;}
+.cost-card th{color:var(--muted);font-weight:700;}
+.cost-card tr:last-child td{border-bottom:none;}
+.cost-card .close{margin-top:14px;width:100%;height:38px;border-radius:14px;border:2px solid var(--ink);
+  background:#FFFDF8;font-weight:700;cursor:pointer;}
+.cost-card .close:hover{background:var(--yellow);}
+
+/* ===== AI 模式：日记与照片（和首页共用同一份 BLOCKS） =====
+   为什么要这块：AI 模式看的是编剧排的镜头，正文完全不在视野里。
+   想加一句、删张照片就得回首页再进来，回来分镜还得重排。 */
+.diary-box{background:#FBF6EA;border:2.5px solid var(--ink);border-radius:18px;
+  padding:12px 14px 11px;box-shadow:3px 3px 0 rgba(45,42,38,.13);}
+.db-head{display:flex;align-items:center;gap:8px;}
+.db-head b{font-size:14px;letter-spacing:.5px;}
+.db-sum{font-size:11.5px;color:var(--muted);}
+.db-toggle{margin-left:auto;font-family:var(--font);font-size:11.5px;color:#5C584E;
+  background:var(--card);border:2px solid var(--ink);border-radius:9px;padding:3px 10px;
+  cursor:pointer;box-shadow:2px 2px 0 var(--ink);flex:none;}
+.db-toggle:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink);}
+.db-body{margin-top:9px;}
+/* 写多长都只占这么高，别把风格网格挤出屏幕 */
+.db-list{max-height:268px;overflow-y:auto;overflow-x:hidden;padding-right:4px;}
+.db-list::-webkit-scrollbar{width:7px;}
+.db-list::-webkit-scrollbar-thumb{background:#DCD2BE;border-radius:4px;}
+.db-p{display:flex;align-items:flex-start;gap:9px;padding:6px 0;
+  border-top:1.5px dashed #E8DDC7;}
+.db-p:first-child{border-top:none;}
+.db-no{flex:none;width:18px;font-size:10.5px;color:var(--faint);padding-top:5px;
+  letter-spacing:.5px;text-align:right;}
+.db-t{flex:1;min-width:0;font-size:13px;line-height:1.75;color:#5C584E;}
+.db-p img{flex:none;width:48px;height:48px;object-fit:cover;border:2px solid var(--ink);
+  border-radius:9px;background:#F1E9D8;}
+.db-fn{flex:1;min-width:0;font-size:12px;color:#5C584E;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;padding-top:4px;}
+/* AI 模式里照片就是每一镜的首帧，标一下免得以为只是存档 */
+.db-tag{flex:none;font-size:10px;color:#5C584E;background:#FBF3E2;border:1.5px solid #DED1B6;
+  border-radius:6px;padding:1px 5px;margin-top:4px;letter-spacing:.5px;}
+.db-x{flex:none;width:24px;height:24px;border-radius:8px;background:var(--card);
+  border:2px solid #D8CFBC;color:#9E9481;font-family:var(--font);font-size:11px;
+  line-height:1;cursor:pointer;margin-top:1px;padding:0;}
+.db-x:hover{border-color:var(--ink);color:var(--red);background:#FFF3D8;}
+/* 视频段：占一行，和照片一样在日记序列里（▶ + 文件名 + 时长 + 播放/删掉）。
+   以前掉进文字分支，只剩一行空白输入框，看起来像视频没加进去。 */
+.db-avrow{flex:1;min-width:0;align-items:center;padding:2px 0;}
+.db-avrow .av-name{font-size:12px;color:#5C584E;}
+.db-empty{font-size:12.5px;color:var(--muted);padding:10px 2px;line-height:1.8;}
+.db-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.db-tip{font-size:11px;color:var(--faint);}
+
+/* AI 日记区也能拖动排序：和分屏是同一套手势（手柄 / 选中后 ↑↓），
+   之前这一页只能删掉再重加，视频与录音更是没有入口（2026-12-03 用户需求） */
+.db-grip{flex:none;width:16px;height:26px;margin-top:2px;padding:0;border:0;background:none;
+  color:#B3A281;cursor:grab;display:flex;align-items:center;justify-content:center;border-radius:6px;}
+.db-grip:hover{color:var(--ink);background:#FFF3D8;}
+.db-grip:active{cursor:grabbing;}
+.db-grip:focus-visible{outline:2px solid var(--blue);outline-offset:1px;}
+.db-tools{flex:none;display:flex;align-items:flex-start;gap:4px;}
+.db-ic{flex:none;width:22px;height:22px;border-radius:7px;background:var(--card);
+  border:1.5px solid #D8CFBC;color:#9E9481;font-family:var(--font);font-size:10px;
+  line-height:1;cursor:pointer;margin-top:2px;padding:0;opacity:.72;}
+.db-ic:hover{opacity:1;border-color:var(--ink);color:var(--ink);background:#FFF3D8;}
+.db-ic[disabled]{opacity:.16;cursor:default;background:#F7F2E7;border-color:#E9E1D0;}
+/* 拖起来那一行：脱离文档流跟着指针（和 .screen-card.sc-lifted 同一套观感） */
+body.sc-dragging .db-p{transition:none;}
+.db-p.sc-lifted{position:fixed;z-index:80;margin:0;pointer-events:none;
+  background:#FFFDF8;border:2px solid var(--ink);border-radius:12px;
+  padding:6px 8px;box-sizing:border-box;
+  box-shadow:0 16px 34px rgba(45,42,38,.26);transform:scale(1.015) rotate(-.3deg);}
+
+.styles{margin-top:2px;}

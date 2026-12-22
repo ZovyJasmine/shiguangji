@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拾光机 · 拾起一天，还给一天</title>
+<!-- 样式表：css/01→08，**这个顺序就是层叠顺序，别调换**（每份是原 style.css 的连续区间）。
+     脚本：js/main.js（唯一入口，ES module；它 import js/legacy.js 与 js/core/*）。
+     都带版本参数，改完刷新即可生效。 -->
+<link rel="stylesheet" href="css/01-tokens.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/02-base.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/03-layout.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/04-home.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/05-create.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/06-pages.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/07-dialogs.css?v=__BUILD_ID__">
+<link rel="stylesheet" href="css/08-queue-cast.css?v=__BUILD_ID__">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-ball"></div>
+      <div><h1>拾光机</h1><small>拾起一天，还给一天</small></div>
+    </div>
+    <!-- 日期由 js/legacy.js 的 renderTopDate() 按真实日期写：选中哪天就显示哪天，
+         只有真的是「今天」时那个红标签才亮，其余时候是灰色的星期几 -->
+    <div class="date-nav">
+      <button id="prevDay" title="前一天">&lt;</button>
+      <span class="date-main" id="dateMain">—</span>
+      <span class="today-tag" id="todayTag">—</span>
+      <button id="nextDay" title="后一天">&gt;</button>
+      <button class="today-back hidden" id="todayBack" title="回到今天">回今天</button>
+    </div>
+    <nav class="nav"><span class="api-pill" id="apiPill" title="点击重新检测"><i></i>检测中…</span>
+      <a href="javascript:;" class="active" data-view="home">首页</a>
+      <a href="javascript:;" data-view="diary">日记本</a>
+      <a href="javascript:;" data-view="works">我的作品<span class="nav-badge hidden" id="worksBadge">1</span></a>
+      <a href="javascript:;" data-view="queue">制作队列<span class="nav-badge hidden" id="queueBadge">1</span></a>
+      <button class="share-btn" id="btnShare" type="button" title="把地址和口令发给朋友">分享</button>
+      <button class="set-btn" id="btnSettings" type="button" title="配置百炼 API Key 与模型（保存后立即生效）"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.2h6.2M12.4 4.2H14M2 8h1.6M7.8 8H14M2 11.8h6.2M12.4 11.8H14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="10.3" cy="4.2" r="1.7" fill="currentColor"/><circle cx="4.8" cy="8" r="1.7" fill="currentColor"/><circle cx="10.3" cy="11.8" r="1.7" fill="currentColor"/></svg>设置</button>
+    </nav>
+  </div>
+
+  <div class="layout" id="view-home">
+    <!-- ===== 左栏 ===== -->
+    <aside>
+      <section class="clay">
+        <div class="cal-head">
+          <h2 id="calTitle">—</h2>
+          <div class="cal-nav">
+            <button id="calPrev" type="button" title="看上一个月">&lt;</button>
+            <button id="calNext" type="button" title="看下一个月">&gt;</button>
+          </div>
+        </div>
+        <p class="cal-hint">点日期写日记 · 双击小人脸标记心情</p>
+        <div class="week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+        <div class="days" id="days"></div>
+
+        <div class="progress-box">
+          <div class="row"><span>本月已拾起</span><b id="pickCount">—</b></div>
+          <div class="progress-bar"><i id="pickBar"></i></div>
+        </div>
+
+        <div class="recent">
+          <div class="sec-title">最近 <span style="margin-left:auto;font-size:11.5px;color:var(--faint);cursor:pointer">全部</span></div>
+          <div id="recentList"></div>
+        </div>
+
+        <div class="yesterday" id="lastYear"><span>去年今天 · <b id="lastYearDate">—</b></span><span class="ys-go" id="lastYearGo">›</span></div>
+      </section>
+    </aside>
+
+    <!-- ===== 工作台 ===== -->
+    <main>
+      <section class="clay">
+        <div class="diary-strip">
+          <div class="txt">
+            <div class="sec-title"><span class="dot" style="background:var(--green)"></span><span id="diaryMeta">日记 · — 字</span><span class="diary-edit-hint">✎ 直接写 · 选中可排版</span></div>
+            <!-- 排版菜单：加粗 / 字号 / 字体 / 颜色 / 表情。内容由 js/legacy.js 的 mountRichBar() 挂载 -->
+            <div class="rich-bar compact" id="homeTools"></div>
+            <div class="diary-text" id="diaryText" contenteditable="true" spellcheck="false"></div>
+            <div class="photo-row" id="photoRow"></div>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+            <input type="file" id="homeAudioInput" accept="audio/*" hidden>
+            <input type="file" id="homeVideoInput" accept="video/mp4,video/quicktime,video/webm" hidden>
+            <span class="mood-badge" id="moodBadge"><i id="moodBadgeDot"></i>心情：治愈 · 点击修改</span>
+            <!-- 日记由用户显式保存才产生：文字 / 照片 / 心情都只是「这一天的草稿」 -->
+            <div class="diary-save">
+              <button class="btn-save-diary" id="btnSaveDiary" type="button" disabled>保存日记</button>
+              <span class="save-state" id="saveState">写点字、加张照片，或标个心情</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-note">
+          <div class="ai-face"></div>
+          <!-- 内容由 js/legacy.js 的 updateAiNote() 按模式重写：幻灯片给成片预览，AI 给下一步说明 -->
+          <div id="aiNoteBody"><b>成片预览：</b>写两句日记，这里会显示它会拆成几屏、大概多长。</div>
+        </div>
+
+        <div class="sec-title" style="margin-top:6px">
+          <span class="dot" style="background:var(--yellow)"></span>怎么成片
+          <span class="qmark" id="costHelp" title="两种方式有什么不同">?</span>
+        </div>
+        <div class="mode-row" id="modeRow">
+          <div class="mode on" data-mode="slide">
+            <b>幻灯片</b>
+            <span>文字 + 照片 · <i id="estSec">—</i> · 免费</span>
+          </div>
+          <div class="mode" data-mode="ai">
+            <b>让照片动起来</b>
+            <span>漫画风成片 · 一条视频 · 约 5 分钟 · 约 2 元</span>
+          </div>
+        </div>
+        <!-- 时长已搬去创作页（选风格的地方），首页只负责「选成片方式 + 进下一步」 -->
+        <p class="pick-warn" id="pickWarn">先写一句日记吧</p>
+
+        <button class="btn-gen" id="btnCreate">进入创作 →</button>
+        <p class="create-tip">下一步能看到分镜/分屏，改完再点「创作」才开始出片</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== 创作页（原分镜工作台） ===== -->
+  <div class="view-page hidden" id="view-create">
+    <div class="page-head">
+      <button class="back-btn" id="createBack">← 回首页</button>
+      <h2>创作</h2>
+      <div class="page-sub" id="createSub">—</div>
+      <div class="page-sub create-tip-r">选风格 → 生成分镜 → 改完点「创 作」</div>
+    </div>
+
+    <!-- 「再改一版」时的编辑条：明确告诉用户改的是哪一条、原来那条不会被动 -->
+    <div class="edit-bar hidden" id="editBar">
+      <span class="eb-dot"></span>
+      <span class="eb-text" id="editBarText">正在改一条旧片</span>
+      <span class="eb-tip">原来那条不会被动 · 拼好后存成新的一条</span>
+      <button type="button" class="eb-exit" id="editExit">退出改动</button>
+    </div>
+
+    <section class="clay">
+      <div class="workbench" id="createBench">
+        <!-- 手机预览 -->
+        <div class="phone">
+          <div class="screen">
+            <video class="screen-video hidden" id="screenVideo" playsinline muted loop></video>
+            <span class="tag-l" id="screenTagL">预览</span>
+            <span class="tag-r" id="screenTagR">幻灯片</span>
+            <div class="sun" id="screenSun"></div>
+            <div class="caption" id="screenCaption"></div>
+          </div>
+          <div class="player" id="player">
+            <button class="play-btn" id="playBtn" type="button" title="播放 / 暂停"><i></i></button>
+            <div class="track" id="seekTrack" title="能拖着看"><i id="seekFill"></i><em id="seekKnob"></em></div>
+            <span class="time" id="playerTime">00:00 / 00:08</span>
+          </div>
+        </div>
+
+        <!-- 右栏：日记与照片（仅 AI）→ 风格（仅 AI）→ 分镜 / 分屏 → 为什么 → 创作 -->
+        <div class="create-side">
+          <!-- AI 模式看的是编剧排的镜头，正文不在视野里；这一块把首页那份日记搬过来，
+               要改字、加照片不用来回跳页。和首页共用同一份 BLOCKS 数据 -->
+          <div class="diary-box hidden" id="diaryBox">
+            <div class="db-head">
+              <span class="dot" style="background:var(--green)"></span>
+              <b>日记与照片</b>
+              <span class="db-sum" id="diarySum"></span>
+              <button class="db-toggle" id="diaryToggle" type="button" aria-expanded="true">收起</button>
+            </div>
+            <div class="db-body" id="diaryBody">
+              <div class="db-list" id="diaryEdit"></div>
+              <!-- 音视频素材条目：留着的录音/视频在这里露个面，
+                   但这些录音不进分镜、不进成片 —— 转出的文字才参与；
+                   视频会按它在日记里的位置拼进成片（2026-12-02 口径） -->
+              <div class="av-materials" id="avMaterials"></div>
+              <div class="db-foot">
+                <button class="sc-add-btn" type="button" id="dAddText">＋ 加一段</button>
+                <button class="sc-add-btn ghost" type="button" id="dAddPhoto">＋ 加一张照片</button>
+                <button class="sc-add-btn ghost" type="button" id="dAddVideo">＋ 加一段视频</button>
+                <button class="sc-add-btn ghost" type="button" id="dAddAudio">＋ 加一段录音</button>
+                <button class="sc-add-btn ghost" type="button" id="dAddRec">🎙 说一段</button>
+                <span class="db-tip">改这里 = 改首页的日记</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="styles hidden" id="stylesBlock">
+            <div class="sec-title"><span class="dot" style="background:var(--purple)"></span>动画风格 · 选一个
+              <button class="sec-fold" id="styleFoldBtn" type="button">收起</button>
+            </div>
+            <!-- 分镜排好之后，风格这一大块收成一行摘要：风格定了就很少改，
+                 却一直占着四百像素，把分镜挤到屏幕外。点这一行随时展开。 -->
+            <div class="style-brief" id="styleBrief"></div>
+            <div class="style-full" id="styleFull">
+            <!-- 3 种风格，一行 3 个。推荐的那个挂「荐」角标，但默认不选中——
+                 风格必须由用户自己点，选完才解锁「生成分镜脚本」 -->
+            <div class="style-grid" id="styleGrid"></div>
+            <!-- 光影包：只在选中「日系动画」时出现（暖光日常 / 逆光青春）。
+                 画风相同、只差光，所以不做成独立风格格，放在这一行做二级选项 -->
+            <div class="light-row" id="lightRow" style="display:none"></div>
+            <div class="style-rec" id="styleRec"></div>
+
+            <div class="create-opts">
+              <div class="dur" id="durRow">
+                <span class="dur-label">动画时长</span>
+                <button type="button" data-sec="10">10s</button>
+                <button type="button" data-sec="15" class="on">15s</button>
+                <button type="button" data-sec="30">30s</button>
+                <button type="button" data-sec="60">60s</button>
+              </div>
+              <button class="btn-script" id="btnScript" type="button">
+                <span class="bs-t">生成分镜脚本</span>
+                <small class="bs-s">先选一个风格</small>
+              </button>
+            </div>
+            </div>
+          </div>
+
+          <!-- 这一片里的人 + 这一片里的地方：编剧先按每一段判、再汇总成本片这一份。
+               开头把这份清单列出来，用户才能判断「判得对不对」——
+               不对就在这儿改名字/外形/场景锚，每一格的下拉会跟着变。
+               定妆图是全片唯一的「长相来源」，只有点「重新出定妆图」才重画一张。 -->
+          <div class="cast-box hidden" id="castBox"></div>
+
+          <div class="create-list-head">
+            <h3 id="createListTitle">分镜脚本</h3>
+            <span class="create-list-sub" id="createListSub"></span>
+            <button class="list-fold hidden" id="btnFoldAll" type="button">全部展开</button>
+          </div>
+
+          <div id="shotList"></div>
+          <div class="hidden" id="screenList"></div>
+          <!-- 分屏预览：加段落（照片走同一个上传口，只是落点不同；
+               视频/录音/口述走首页同一套上传接口，落在分屏末尾 —— 2026-12-03 用户需求） -->
+          <div class="sc-add hidden" id="screenAdd">
+            <button type="button" class="sc-add-btn" id="addTextBlock">＋ 加一段文字</button>
+            <button type="button" class="sc-add-btn ghost" id="addPhotoBlock">＋ 加一张照片</button>
+            <button type="button" class="sc-add-btn ghost" id="addVideoBlock">＋ 加一段视频</button>
+            <button type="button" class="sc-add-btn ghost" id="addAudioBlock">＋ 加一段录音</button>
+            <button type="button" class="sc-add-btn ghost" id="addRecBlock">🎙 说一段</button>
+            <span class="sc-add-tip">按住左边的手柄可以拖动顺序</span>
+          </div>
+
+          <div class="why-box" id="whyBox">
+            <b>为什么是这几段</b>
+            这一段会在排完分镜后告诉你取舍理由。
+          </div>
+          <div class="meta-bar" id="createMeta"></div>
+
+          <!-- 配乐（v2.1 P2）：幻灯片 / 动起来 两个模式都能选，点一下试听 15 秒。
+               新作品默认「温柔」；重出沿用这条作品上次的选择。 -->
+          <div class="bgm-row" id="bgmRow"></div>
+
+          <div class="create-bar">
+            <div class="create-status">
+              <span class="ok" id="createBadge">·</span>
+              <span id="createStatus">还没开始 · 改完分镜点右边「创 作」</span>
+              <button class="undo-btn hidden" id="undoBtn" type="button" title="撤销刚才的改动">撤销</button>
+            </div>
+            <!-- 两个按钮绑在一起：窄屏换行时一起换到下一行，不会一上一下错开 -->
+            <div class="create-acts">
+              <button class="btn-stop hidden" id="btnStop" type="button">停止制作</button>
+              <button class="btn-make" id="btnMake">创 作</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 日记本页 ===== -->
+  <div class="view-page hidden" id="view-diary">
+    <div class="page-head">
+      <h2>日记本</h2>
+      <div class="page-sub">已经写下 <b id="diaryCount">0</b> 篇 · 点任意一篇看全文</div>
+      <div class="page-sub" style="margin-left:auto">按日期倒序 · 没写的日子空着也正常</div>
+      <button class="pick-toggle" id="newEntry" type="button">＋ 写一篇</button>
+      <button class="pick-toggle" id="pickToggle" type="button">选择</button>
+    </div>
+    <div class="book-search-row">
+      <div class="book-search">
+        <span class="bs-icon">🔍</span>
+        <input id="bookSearch" type="text" autocomplete="off"
+               placeholder="搜正文 / 照片名 / 心情 / 日期（Ctrl+K）">
+        <button class="bs-clear hidden" id="bookSearchClear" type="button" title="清空">×</button>
+      </div>
+      <span class="bs-hint" id="bookSearchHint"></span>
+    </div>
+    <div class="diary-grid" id="diaryGrid"></div>
+    <!-- 批量选择时浮在底部：只有进了选择模式才出现 -->
+    <div class="pick-bar hidden" id="pickBarBox">
+      <span class="pick-count" id="pickCountText">已选 0 篇</span>
+      <button class="pk-btn" id="pickAll" type="button">全选</button>
+      <button class="pk-btn" id="pickCancel" type="button">取消</button>
+      <button class="pk-btn danger" id="pickDelete" type="button" disabled>删除选中</button>
+    </div>
+  </div>
+
+  <!-- ===== 日记详情页（E-1 / D-14）：正文与照片就地改，改完自动存 ===== -->
+  <div class="view-page hidden" id="view-entry">
+    <div class="page-head">
+      <button class="back-btn" id="entryBack">← 日记本</button>
+      <h2 id="entryDate">—</h2>
+      <div class="page-sub" id="entrySub">—</div>
+      <button class="page-sub entry-mood" id="entryMood" type="button"
+        title="点一下给这天标个心情">＋ 标个心情</button>
+    </div>
+    <section class="clay entry-card">
+      <!-- 排版菜单：和首页同一套按钮，作用在下面任意一段正文上 -->
+      <div class="rich-bar" id="entryTools"></div>
+      <div class="entry-body" id="entryBody"></div>
+      <!-- 加内容：两个大按钮 + 一块能直接拖图进来投放的区域 -->
+      <div class="entry-add" id="entryAdd">
+        <button class="en-add" id="entryAddText" type="button">＋ 写一段</button>
+        <button class="en-add" id="entryAddPhoto" type="button">＋ 加一张照片</button>
+        <button class="en-add" id="entryAddRec" type="button"
+          title="按一下开始录，再按一下结束；录完自动存，还能转成文字">🎙 说一段</button>
+        <button class="en-add" id="entryAddAudio" type="button">＋ 加语音</button>
+        <button class="en-add" id="entryAddVideo" type="button">＋ 加视频</button>
+        <span class="en-add-tip" id="entryAddTip">照片可以直接拖到这块区域里</span>
+      </div>
+      <input type="file" id="entryPhotoInput" accept="image/*" multiple hidden>
+      <input type="file" id="entryAudioInput" accept="audio/*" hidden>
+      <input type="file" id="entryVideoInput" accept="video/mp4,video/quicktime,video/webm" hidden>
+      <div class="entry-foot">
+        <button class="en-btn primary" id="entryEdit" type="button"
+          title="转到首页编辑这一天，写完可以直接生成视频">去首页出片 →</button>
+        <button class="en-btn" id="entryMove" type="button">改日期</button>
+        <button class="en-btn danger" id="entryDel" type="button">删除这篇</button>
+        <span class="entry-saved" id="entrySaved">改动会自动保存</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 我的作品页 ===== -->
+  <div class="view-page hidden" id="view-works">
+    <div class="page-head">
+      <h2>我的作品</h2>
+      <div class="page-sub">一共 <b id="workCount">0</b> 个 · 每次「创作」都会留下一个作品</div>
+      <div class="page-sub" style="margin-left:auto">点卡片看成片 · 素材是生成那一刻的快照</div>
+      <!-- 媒体占用：只说数字，不自动删任何东西；「清理」只收没人引用的文件 -->
+      <span class="media-use" id="mediaUse"></span>
+      <button class="media-clean hidden" id="mediaClean" type="button" title="只清理没有任何作品引用的文件，会先进回收站">清理</button>
+    </div>
+    <div class="works-grid" id="worksGrid"></div>
+  </div>
+
+  <!-- ===== 制作队列页（2026-12-03）：看清每一条在做什么，可停止 / 重试 / 移除记录 =====
+       只读 + 操作队列，不改变创作页原有的「停止制作」和右下角胶囊。 -->
+  <div class="view-page hidden" id="view-queue">
+    <div class="page-head">
+      <h2>制作队列</h2>
+      <div class="page-sub" id="queueSub">正在做 <b>0</b> 条 · 排队 <b>0</b> 条</div>
+      <div class="queue-head-acts">
+        <button class="queue-hbtn" id="queueRefresh" type="button" title="立刻重新拉一次队列">刷新</button>
+        <button class="queue-hbtn primary" id="queueNew" type="button" title="去创作页新做一条">＋ 去创作页</button>
+      </div>
+    </div>
+    <div class="queue-note">关掉页面也会继续做；停止只停这一条，已经做好的部分都留着，重试只补没做出来的。</div>
+    <section class="queue-board" id="queueActive"></section>
+    <section class="queue-history">
+      <div class="queue-sec-head">
+        <h3>最近任务</h3>
+        <span class="queue-sec-tip">已完成 / 已停止 / 没做出来的</span>
+      </div>
+      <div id="queueHistory"></div>
+    </section>
+  </div>
+
+  <!-- ===== 作品播放页（E-3）：左片子 / 右素材 / 底部重新编辑与分享 ===== -->
+  <div class="view-page hidden" id="view-work">
+    <div class="page-head">
+      <button class="back-btn" id="workBack">← 我的作品</button>
+      <h2 id="workTitle">—</h2>
+      <div class="page-sub" id="workSub">—</div>
+      <!-- 右上角：成片方式标签 + 分享 + 删除。分享菜单挂在这颗按钮下面 -->
+      <div class="wk-head-acts">
+        <span class="page-sub wk-head-mode" id="workMode">—</span>
+        <div class="wk-share-wrap">
+          <button class="wk-hbtn" id="workShare" type="button">分享</button>
+          <div class="wk-share-menu hidden" id="workShareMenu"></div>
+        </div>
+        <button class="wk-hbtn danger" id="workDel" type="button">删除</button>
+      </div>
+    </div>
+
+    <div class="wk-layout">
+      <!-- 左：片子 -->
+      <section class="clay wk-stage">
+        <div class="wk-frame">
+          <video id="workVideo" playsinline controls preload="metadata"></video>
+          <div class="wk-novideo hidden" id="workNoVideo">这条作品没留下片子</div>
+        </div>
+        <!-- 多镜：点哪一镜看哪一镜 -->
+        <div class="wk-segs hidden" id="workSegs"></div>
+        <div class="wk-stage-tip" id="workStageTip">手机上点播放器右下角可以全屏看</div>
+      </section>
+
+      <!-- 右：素材 -->
+      <aside class="clay wk-side">
+        <div class="wk-block">
+          <div class="sec-title">
+            <span class="dot" style="background:var(--green)"></span>这天的日记
+            <span class="wk-tag-snap hidden" id="workSnapTag">老作品 · 按当天日记现取</span>
+          </div>
+          <div class="wk-diary" id="workDiary"></div>
+        </div>
+        <div class="wk-block">
+          <div class="sec-title"><span class="dot" style="background:var(--blue)"></span>用到的照片</div>
+          <div class="wk-photos" id="workPhotos"></div>
+        </div>
+        <div class="wk-block" id="workMediaBlock">
+          <div class="sec-title"><span class="dot" style="background:var(--red)"></span>用到的视频 / 录音</div>
+          <div class="wk-photos" id="workMedia"></div>
+        </div>
+        <div class="wk-block">
+          <div class="sec-title"><span class="dot" style="background:var(--yellow)"></span>这条作品</div>
+          <div class="wk-meta" id="workMeta"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 底部：说明 + 重新编辑（分享已搬到右上角） -->
+    <div class="wk-bar">
+      <div class="wk-note" id="workNote">素材是出片那一刻的快照 —— 之后改日记、删照片，这条作品都不会跟着变</div>
+      <div class="wk-actions">
+        <button class="wk-btn primary" id="workReedit" type="button">重新编辑 →</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>拾光机 · 让平凡被记住 · 粘土风 Demo v1.5 · 已接入百炼真实生成</footer>
+</div>
+
+<!-- 右下角悬浮胶囊：只有离开创作页时才出现，进度跟着人走 -->
+<div class="q-pills hidden" id="qPills"></div>
+
+<!-- 心情弹窗 -->
+<div class="overlay hidden" id="moodOverlay">
+  <div class="mood-panel">
+    <button class="mood-close" id="moodClose">✕</button>
+    <h2 id="moodTitle">Hi，今天心情怎么样</h2>
+    <p class="sub" id="moodSub">选一个粘土小人代表今天 · 会标记在日历上</p>
+    <div class="mood-grid" id="moodGrid"></div>
+  </div>
+</div>
+<script>
+  /* 构建时间由后端注入：改了前端但页面表现没变，先看这行是不是新的 */
+  console.log('%c拾光机 · 页面版本 __BUILD_STAMP__', 'color:#E86A4A;font-weight:bold');
+
+  /* 2026-12-01（S5）起前端用 ES module 加载。浏览器不允许从 file:// 读 module
+     （CORS，origin 是 null），双击 index.html 会得到一片空白 + console 里一行红字。
+     这不是坏了，但必须说清楚怎么开 —— 否则就是「按钮全都不见了」那种体验。 */
+  if (location.protocol === 'file:') {
+    var tip = document.createElement('div');
+    tip.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;padding:14px 18px;'
+      + 'background:#C0392B;color:#fff;font:13px/1.7 system-ui,sans-serif;';
+    tip.innerHTML = '<b>这个页面要用后端地址打开</b><br>'
+      + '从 2026-12-01 起前端改用 ES module 加载，浏览器不允许从本地文件（file://）读模块，'
+      + '所以双击 index.html 会是一片空白。<br>'
+      + '正确做法：在 <code style="background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px">'
+      + 'shiguangji-app/backend</code> 下运行 <code style="background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px">'
+      + './.venv/Scripts/python.exe server.py</code>，然后打开 '
+      + '<a href="http://127.0.0.1:8000" style="color:#fff;text-decoration:underline">http://127.0.0.1:8000</a>。';
+    document.documentElement.appendChild(tip);
+  }
+</script>
+<script type="module" src="js/main.js?v=__BUILD_ID__"></script>
+</body>
+</html>

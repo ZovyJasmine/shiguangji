@@ -1,0 +1,99 @@
+/* ============================================================
+   6/8 · 独立页面：日记本 / 我的作品
+   ------------------------------------------------------------
+   日记本列表与搜索、我的作品列表与封面裁切。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+/* ===== 独立页面（日记本 / 我的作品） ===== */
+.view-page{max-width:1180px;margin:0 auto;padding-top:6px;}
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.page-head h2{font-size:26px;letter-spacing:1px;}
+.page-sub{font-size:13px;color:var(--muted);padding-bottom:5px;}
+.page-sub b{color:var(--red);font-size:15px;}
+
+/* 日记本 */
+.diary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+@media(max-width:900px){.diary-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* 日记本搜索（v2.1 P2）：头上一行搜索框 + 结果卡高亮 */
+.book-search-row{display:flex;align-items:center;gap:12px;margin:0 0 18px;}
+.book-search{display:flex;align-items:center;gap:9px;background:var(--card);
+  border:2.5px solid var(--ink);border-radius:14px;padding:9px 14px;
+  box-shadow:3px 3px 0 var(--ink);flex:1;min-width:0;}
+.book-search:focus-within{background:#FFFDF8;}
+.bs-icon{font-size:15px;flex:none;}
+.book-search input{border:none;outline:none;background:transparent;font-family:var(--font);
+  font-size:14px;color:var(--ink);flex:1;min-width:0;}
+.book-search input::placeholder{color:var(--faint);}
+.bs-clear{border:none;background:var(--ink);color:#fff;width:20px;height:20px;
+  border-radius:50%;cursor:pointer;font-size:13px;line-height:1;flex:none;padding:0;}
+.bs-hint{font-size:12.5px;color:var(--muted);flex:none;white-space:nowrap;}
+.book-search mark,.s-hit mark{background:var(--yellow);color:#3A3222;
+  padding:0 2px;border-radius:3px;}
+.search-empty{grid-column:1/-1;border:2.5px dashed var(--ink);border-radius:22px;
+  background:var(--card);padding:38px 20px;text-align:center;font-size:14.5px;cursor:default;}
+.search-empty .se-sub{font-size:12.5px;color:var(--muted);}
+.search-hit .s-hit{font-size:13px;margin:0;line-height:1.55;word-break:break-all;}
+.search-hit .s-tag{display:inline-block;border:1.5px solid var(--ink);border-radius:8px;
+  font-size:11px;padding:0 6px;margin-right:7px;background:#EFE7D6;vertical-align:1px;}
+.search-hit .s-more{color:var(--muted);font-size:12px;}
+
+.d-card{background:var(--card);border:var(--border);border-radius:22px;
+  box-shadow:var(--shadow-sm);padding:16px 18px;cursor:pointer;
+  display:flex;flex-direction:column;gap:9px;min-height:158px;
+  transition:transform .15s,box-shadow .15s;}
+.d-card:hover{transform:translateY(-4px);box-shadow:6px 8px 0 var(--ink);}
+.d-head{display:flex;align-items:center;gap:9px;}
+.d-day{font-size:19px;font-weight:800;letter-spacing:.5px;}
+.d-mood{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;
+  border-radius:11px;border:2px solid var(--ink);background:#FBF6EA;}
+.d-mood .mf{width:15px;height:13px;display:block;}
+.d-mood .mf svg{width:100%;height:100%;display:block;}
+.d-excerpt{font-size:13px;line-height:1.8;color:#5C584E;flex:1;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
+.d-foot{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--faint);
+  border-top:1.5px dashed #E4D8BE;padding-top:9px;flex-wrap:wrap;}
+/* 窄屏两列时这一行会挤：让每截作为一个整体换行，别把「4 字」拆成两行 */
+.d-foot span{white-space:nowrap;}
+.d-go{margin-left:auto;color:var(--red);font-weight:700;}
+.d-card.empty{background:#FBF6EA;border-style:dashed;box-shadow:none;align-items:center;
+  justify-content:center;text-align:center;color:var(--muted);font-size:13px;line-height:1.9;}
+.d-card.empty b{display:block;font-size:22px;color:var(--faint);margin-bottom:4px;}
+
+/* 我的作品 */
+.works-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+@media(max-width:980px){.works-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.w-card{background:var(--card);border:var(--border);border-radius:22px;
+  box-shadow:var(--shadow-sm);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.w-card:hover{transform:translateY(-4px);box-shadow:6px 8px 0 var(--ink);}
+/* 成片是 9:16 竖版、封面是横的。用 cover 裁中间一段（1200 高里露 200），
+   文字画面还能认出来；contain 会把整帧缩成一条细窄的竖条，反而看不清 */
+.w-cover{height:214px;border-bottom:var(--border);position:relative;overflow:hidden;
+  padding:30px 12px 12px;}          /* 顶部留一条给徽章，别压在画面文字上 */
+.w-cover video{width:100%;height:100%;object-fit:cover;object-position:center;display:block;
+  border-radius:10px;border:2px solid var(--ink);}
+.w-cover.empty::after{content:'这条作品还没出片';font-size:11.5px;color:var(--faint);}
+.w-badge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;
+  background:#FFFDF6;border:2px solid var(--ink);border-radius:9px;padding:2px 8px;z-index:2;}
+.w-badge.live{background:var(--green);}
+.w-mode{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:700;z-index:2;
+  background:var(--purple);border:2px solid var(--ink);border-radius:9px;padding:2px 8px;}
+.w-mode.slide{background:var(--blue);}
+.w-body{padding:13px 16px 15px;}
+.w-title{font-size:15px;font-weight:800;margin-bottom:5px;}
+.w-meta{font-size:11.5px;color:var(--muted);line-height:1.9;}
+.w-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;}
+.w-tag{font-size:10.5px;padding:2px 8px;border-radius:8px;border:1.8px solid var(--ink);background:#FBF6EA;}
+.w-tag.ok{background:var(--green);}
+.w-tag.no{background:#F1ECE0;color:#7E7668;border-style:dashed;}
+.w-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;
+  padding:56px 0;background:#FBF6EA;border:2.5px dashed #E0D5BD;border-radius:22px;line-height:2.1;}
+

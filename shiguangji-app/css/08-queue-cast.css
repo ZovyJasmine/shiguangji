@@ -1,0 +1,474 @@
+/* ============================================================
+   8/8 · 出片队列 UI + 人物与场景区
+   ------------------------------------------------------------
+   任务徽标、创作页编辑条、每段状态签与缩略图、勾选与批量条、风格摘要、分镜清单、悬浮进度胶囊、作品卡角标、媒体占用、人物卡与定妆图预览、性别/身份、简介、出场与场景一行、自定义下拉、地方清单、加人/加地点表单。
+
+   ⚠️ 这 8 份文件的**引入顺序就是层叠顺序**（index.html 里按 01→08 引）。
+   每一份都是原 style.css 的连续区间（2026-12-01 拆分），所以拆分不改变
+   任何一条规则的前后关系。要调整顺序/合并文件，先跑：
+
+       cd backend && ./.venv/Scripts/python.exe tools/css_snapshot.py
+
+   采基线 → 改 → 再采 → --diff 比对（截图逐像素 + 全量 computed style）。
+   ============================================================ */
+
+/* ============================================================
+   D-17 · 出片队列（v1.5）
+   ------------------------------------------------------------
+   原则：队列机制不要露给用户。用户只该看到三件事 ——
+   这一条做到哪了、哪一段没出来、现在能不能走开。
+   ============================================================ */
+
+/* ---- 顶栏数字徽标：有任务在跑时提醒去作品页 ---- */
+.nav a{position:relative;}
+.nav-badge{display:inline-block;margin-left:6px;min-width:17px;height:17px;line-height:14px;
+  font-size:10.5px;font-weight:700;text-align:center;color:#fff;background:var(--red);
+  border:2px solid var(--ink);border-radius:9px;padding:0 3px;vertical-align:1px;}
+
+/* ---- 创作页编辑条：「再改一版」时挂在最上面 ---- */
+.edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#F3EFFA;border:2.5px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 var(--ink);padding:9px 14px;margin-bottom:14px;}
+.edit-bar .eb-dot{width:10px;height:10px;border-radius:50%;background:var(--purple);
+  border:2px solid var(--ink);flex:none;}
+.edit-bar .eb-text{font-size:13px;font-weight:700;}
+.edit-bar .eb-tip{font-size:11.5px;color:var(--muted);}
+.edit-bar .eb-exit{margin-left:auto;font-family:var(--font);font-size:11.5px;font-weight:700;
+  padding:5px 12px;background:var(--card);border:2px solid var(--ink);border-radius:10px;
+  box-shadow:2px 2px 0 var(--ink);cursor:pointer;}
+.edit-bar .eb-exit:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+
+/* ---- 每段的状态签：沿用 / 字幕已改 / 待重出 ---- */
+.seg-chip{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:8px;
+  border:1.5px solid var(--ink);white-space:nowrap;}
+.seg-chip.keep{background:#EAF3E4;color:#3C7A2E;}
+.seg-chip.cap{background:#E6F1FB;color:#185FA5;}
+.seg-chip.reseg{background:#FDF0DC;color:#8A5A12;}
+.seg-chip.redo{background:#EFE7FA;color:#5B3F9E;}
+.shot.shot-dirty{background:#FFFCF3;border-style:dashed;}
+
+/* 已出片的段：缩略图能直接点开先看这一段 */
+.shot-thumb.shot-play{position:relative;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;background:#EFE7D6;border:2px solid var(--ink);border-radius:12px;
+  overflow:hidden;height:250px;width:max-content;max-width:100%;margin:10px auto 4px;}
+/* 片子是 9:16 竖的。以前这里用 cover 塞进一条横框，一裁就只剩中间那截手和窗，
+   看着像在缆车里 —— 现在整幅显示，宁可小一点，也别让人误判画面。 */
+.shot-thumb.shot-play video{display:block;width:auto;height:auto;max-width:100%;max-height:246px;
+  object-fit:contain;background:#EFE7D6;
+  border-left:2px solid rgba(45,42,38,.16);border-right:2px solid rgba(45,42,38,.16);}
+.shot-thumb .dur{position:absolute;right:8px;bottom:8px;font-size:10.5px;font-style:normal;
+  font-weight:700;color:#fff;background:rgba(45,42,38,.72);border-radius:8px;padding:1px 7px;}
+.shot-ops .reseg-btn{background:var(--yellow);}
+/* 没改过的段也能重出：按钮退成纸色，别让人以为"必须先改点什么" */
+.shot-ops .reseg-btn.minor{background:#FBF7EE;color:#5C584E;}
+.shot-ops{align-items:center;flex-wrap:wrap;}
+
+/* ---- 每段左上的勾选：勾几段一起重出 ---- */
+.seg-pick{flex:none;display:flex;align-items:center;cursor:pointer;position:relative;}
+.seg-pick input{position:absolute;opacity:0;width:1px;height:1px;}
+.seg-pick i{width:17px;height:17px;border:2px solid var(--ink);border-radius:6px;
+  background:var(--card);box-shadow:2px 2px 0 rgba(45,42,38,.35);position:relative;
+  transition:background .12s;}
+.seg-pick input:checked + i{background:var(--green);}
+.seg-pick input:checked + i::after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;
+  border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(42deg);}
+.shot.shot-picked{background:#F2F8EE;border-color:#3C7A2E;}
+
+/* ---- 批量条：勾了段才出现，贴在分镜列表顶上 ---- */
+.bulk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:#F2F8EE;border:2.5px solid var(--ink);border-radius:16px;
+  padding:9px 14px;margin-bottom:12px;box-shadow:3px 3px 0 var(--ink);}
+.bulk-bar .bk-n{font-size:12.5px;font-weight:700;}
+.bulk-bar .bk-n b{font-size:15px;color:#3C7A2E;}
+.bulk-bar .bk-t{font-size:11.5px;color:var(--muted);}
+.bulk-bar button{font-family:var(--font);font-size:11.5px;padding:6px 13px;
+  background:var(--card);border:2px solid var(--ink);border-radius:11px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .12s;}
+.bulk-bar button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.bulk-bar .bk-go{background:var(--yellow);font-weight:700;margin-left:auto;}
+.bulk-bar .bk-none{background:#FBE9E4;}
+
+/* ---- 风格区：排好分镜后收成一行摘要 ---- */
+.sec-fold{margin-left:auto;font-family:var(--font);font-size:10.5px;padding:3px 9px;
+  background:transparent;border:1.5px dashed #DED1B6;border-radius:8px;color:var(--muted);cursor:pointer;}
+.sec-fold:hover{border-color:var(--ink);color:var(--ink);background:#FBF7EE;}
+.style-brief{display:none;align-items:center;gap:9px;flex-wrap:wrap;
+  background:#FBF7EE;border:2px dashed #E0D5BD;border-radius:14px;
+  padding:9px 13px;font-size:12.5px;cursor:pointer;}
+.styles.folded #styleFull{display:none;}
+.styles.folded .style-brief{display:flex;}
+.style-brief:hover{border-color:var(--ink);background:#FFF3D8;}
+.style-brief .sb-main{font-size:13.5px;font-weight:700;}
+.style-brief .sb-tag{font-size:11px;color:#8A6B4E;background:#FFFDF8;
+  border:1.5px solid #E0D5BD;border-radius:8px;padding:1px 8px;}
+.style-brief .sb-hint{font-size:11px;color:#B0A99C;}
+.style-brief .sb-open{margin-left:auto;font-family:var(--font);font-size:11px;padding:4px 10px;
+  background:var(--card);border:2px solid var(--ink);border-radius:9px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);}
+.style-brief .sb-open:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+
+/* ---- 分镜清单：一段一行，点开才是详情 ----
+   以前每段都是「250px 大图 + 描述 + 字幕 + 按钮」，12 段就三屏多 ——
+   改到第 9 段得滚半天，还看不到自己在改哪。现在默认一行（约 100px），
+   扫一眼能看完整条的节奏；要改的那段点开才铺开。 */
+.shot-row{display:flex;align-items:flex-start;gap:10px;}
+.shot-mini{position:relative;flex:none;width:42px;height:76px;border:2px solid var(--ink);
+  border-radius:9px;overflow:hidden;background:#EFE7D6;display:flex;align-items:center;
+  justify-content:center;transition:width .16s,height .16s;}
+.shot-mini video,.shot-mini img{display:block;width:100%;height:100%;object-fit:cover;}
+.shot-mini.has-video{cursor:pointer;}
+.shot-mini .dur{position:absolute;right:3px;bottom:3px;font-size:9px;font-style:normal;
+  font-weight:700;color:#fff;background:rgba(45,42,38,.7);border-radius:5px;padding:0 4px;}
+.shot-mini .mini-no{font-size:15px;font-weight:700;color:#B0A99C;}
+.shot-brief{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.shot-brief .shot-head{gap:8px;flex-wrap:wrap;}
+.shot-brief .shot-head b{font-size:13px;}
+.shot-brief-desc{font-size:12.5px;color:#5C584E;line-height:1.55;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shot-brief-desc.empty{color:#B0A99C;}
+.shot-brief-cap{font-size:11.5px;color:#8A6B4E;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shot-brief-cap i{color:#B0A99C;font-style:normal;}
+.shot-brief .shot-progress{margin-top:1px;}
+.shot-rowops{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:5px;width:96px;}
+.shot-fold{font-family:var(--font);font-size:11px;padding:4px 8px;background:transparent;
+  border:1.5px dashed #D9CFBC;border-radius:9px;color:var(--muted);cursor:pointer;}
+.shot-fold:hover{border-color:var(--ink);color:var(--ink);background:#FBF7EE;}
+.shot-detail{display:none;margin-top:9px;padding-top:9px;border-top:1.5px dashed #E6DFCF;}
+.shot.open{background:#FFFDF8;box-shadow:4px 4px 0 rgba(45,42,38,.24);}
+.shot.open .shot-detail{display:block;}
+.shot.open .shot-brief-desc,.shot.open .shot-brief-cap{display:none;}
+/* 展开后详情顶部是一整幅大图（9:16 原比例、不裁切），点一下能直接播。
+   底色用深色：竖版 9:16 放在宽框里，两侧本来就是空的，深色像播放器，
+   比米色「两边各一大块纸」安静得多。 */
+.shot-hero{position:relative;display:flex;align-items:center;justify-content:center;
+  background:#2D2A26;border:2px solid var(--ink);border-radius:12px;overflow:hidden;
+  height:260px;margin-bottom:10px;}
+.shot-hero video{display:block;width:auto;max-width:100%;max-height:256px;background:#2D2A26;}
+.shot-hero img{display:block;max-width:100%;max-height:256px;object-fit:contain;}
+.shot-hero .dur{position:absolute;right:8px;bottom:8px;font-size:10.5px;font-style:normal;
+  font-weight:700;color:#fff;background:rgba(45,42,38,.72);border-radius:8px;padding:1px 7px;}
+.why-line{margin-top:9px;}
+.why-line .why{font-size:11.5px;color:var(--muted);cursor:pointer;}
+.why-line .why:hover{color:var(--ink);text-decoration:underline;}
+/* 收起态的「重出这一段」也做成小按钮，别把一行撑高 */
+.shot-rowops .reseg-btn{font-family:var(--font);font-size:10.5px;padding:5px 8px;
+  background:var(--yellow);border:2px solid var(--ink);border-radius:9px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);line-height:1.3;}
+.shot-rowops .reseg-btn.minor{background:#FBF7EE;color:#5C584E;}
+.shot-rowops .reseg-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.list-fold{margin-left:auto;font-family:var(--font);font-size:11px;padding:4px 10px;
+  background:var(--card);border:1.5px solid #D9CFBC;border-radius:9px;color:#5C584E;cursor:pointer;}
+.list-fold:hover{border-color:var(--ink);background:#FFF3D8;}
+
+/* ---- 右下角悬浮胶囊：离开创作页才出现 ---- */
+.q-pills{position:fixed;right:22px;bottom:22px;z-index:88;display:flex;flex-direction:column;
+  gap:10px;align-items:flex-end;}
+.q-pill{display:flex;align-items:center;gap:9px;font-family:var(--font);font-size:13px;
+  padding:10px 16px;border:2.5px solid var(--ink);border-radius:24px;cursor:pointer;
+  box-shadow:4px 4px 0 var(--ink);transition:transform .12s;}
+.q-pill:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+.q-pill b{font-size:13px;}
+.q-pill span{font-size:11.5px;opacity:.75;}
+.q-pill.run{background:#E6F1FB;}
+.q-pill.ok{background:var(--green);}
+.q-pill.bad{background:#FBE3DC;}
+.q-pill.retry{background:#FDF0DC;}
+.p-spin{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--blue);
+  border-top-color:transparent;display:inline-block;animation:qspin .9s linear infinite;flex:none;}
+@keyframes qspin{to{transform:rotate(360deg);}}
+
+/* ---- 作品卡：新片角标 + 第几版 ---- */
+.w-new{position:absolute;left:8px;bottom:8px;z-index:2;font-size:10.5px;font-weight:700;
+  background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:9px;padding:1px 8px;}
+.w-ver{position:absolute;right:8px;bottom:8px;z-index:2;font-size:10.5px;font-weight:700;
+  background:var(--card);border:2px solid var(--ink);border-radius:9px;padding:1px 8px;}
+
+/* ---- 作品页：媒体占用 + 清理 ---- */
+.media-use{font-size:12px;color:var(--faint);padding-bottom:5px;}
+.media-clean{font-family:var(--font);font-size:11.5px;font-weight:700;padding:5px 12px;
+  background:var(--card);border:2px solid var(--ink);border-radius:11px;
+  box-shadow:2px 2px 0 var(--ink);cursor:pointer;margin-bottom:5px;}
+.media-clean:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+
+/* ---- 人物区：编剧认出来的人 + 定妆图 ----
+   为什么单独立一块、而不是塞进分镜卡：人物是**全片级**的设定，
+   放在某一段下面会被理解成「只有这一段是他」。 */
+.cast-box{margin-top:14px;padding-top:11px;border-top:1.5px dashed #DED1B6;}
+/* 人物、场景两块都平铺，不折叠 —— 认出来的人和地方要能一眼看全 */
+.cast-head{display:flex;align-items:center;gap:7px;margin-bottom:9px;}
+.cast-head .dot{width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none;}
+.cast-head b{font-size:13px;letter-spacing:.5px;}
+.cast-head .cast-sum{font-size:11px;color:var(--muted);}
+.cast-head .cast-lib{margin-left:auto;font-family:var(--font);font-size:10.5px;
+  color:#5C584E;background:var(--card);border:1.5px solid #DED1B6;border-radius:9px;
+  padding:3px 9px;cursor:pointer;}
+.cast-head .cast-lib:hover{border-color:var(--ink);background:#FFF3D8;}
+.cast-grid{display:flex;gap:9px;flex-wrap:wrap;}
+.cast-card{display:flex;gap:9px;padding:8px;border:2px solid #E6DFCF;border-radius:14px;
+  background:#FFFDF6;width:300px;min-width:0;}
+.cast-face{flex:none;width:54px;height:72px;border-radius:10px;border:2px solid #D8CFBC;
+  background:#F3EDE0;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  font-size:9.5px;color:var(--faint);text-align:center;line-height:1.45;letter-spacing:0;}
+.cast-face img{width:100%;height:100%;object-fit:cover;display:block;}
+.cast-face.has{border-color:var(--ink);}
+.cast-face.clickable{cursor:zoom-in;}
+.cast-face.clickable:hover{border-color:var(--pink);}
+/* 定妆图大图预览：遮罩上居中一张原图，点任意处 / Esc 关闭 */
+.sheet-viewer{display:flex;align-items:center;justify-content:center;cursor:zoom-out;z-index:90;}
+.sheet-viewer .sv-body{margin:0;text-align:center;}
+.sheet-viewer .sv-body img{display:block;max-width:86vw;max-height:78vh;
+  border:3px solid var(--ink);border-radius:14px;background:#FFFDF6;
+  box-shadow:8px 8px 0 rgba(45,42,38,.35);}
+.sheet-viewer .sv-body figcaption{margin-top:10px;font-family:var(--font);font-size:12px;
+  color:#FFFDF6;letter-spacing:.5px;}
+.cast-body{min-width:0;flex:1;}
+.cast-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.cast-name{font-size:13px;font-weight:700;outline:none;border-bottom:1.5px dashed transparent;}
+.cast-name:focus{border-bottom-color:var(--red);}
+/* 性别 / 身份：各自可以点着改（以前是一整块只读文字，用户改不了） */
+.cast-kv{display:inline-flex;align-items:baseline;gap:2px;font-size:10.5px;color:var(--faint);}
+.cast-v{outline:none;padding:0 1px;border-bottom:1.5px dashed transparent;min-width:2em;}
+.cast-v:hover{border-bottom-color:#D8CFBC;}
+.cast-v:focus{border-bottom-color:var(--red);background:#FFFDF8;color:var(--ink);}
+.cast-v.empty{color:#B9B1A1;}
+.cast-dot{color:#C9C1B0;}
+.cast-count{font-size:10px;color:#8A5A12;background:#FDF0DC;border-radius:7px;padding:0 6px;}
+/* 中文简介：这张卡上最该被读到的一行 —— 他是谁、在这片子里做了什么 */
+.cast-note{font-size:11px;color:#5C584E;line-height:1.65;margin-top:4px;outline:none;
+  border-bottom:1.5px dashed transparent;word-break:break-word;white-space:pre-wrap;}
+.cast-note:hover{border-bottom-color:#D8CFBC;}
+.cast-note:focus{border-bottom-color:var(--red);background:#FFFDF8;}
+.cast-note.empty{color:#B9B1A1;}
+/* 英文外形 / 场景锚：出片要它，但不是给用户读的 —— 默认折起来 */
+.cast-adv,.place-adv{margin-top:4px;}
+.cast-adv summary,.place-adv summary{list-style:none;font-size:9.5px;color:#A79E8C;
+  cursor:pointer;width:fit-content;letter-spacing:.3px;}
+.cast-adv summary::-webkit-details-marker,.place-adv summary::-webkit-details-marker{display:none;}
+.cast-adv summary:hover,.place-adv summary:hover{color:var(--ink);}
+.cast-adv summary::before,.place-adv summary::before{content:'▸ ';font-size:8px;}
+.cast-adv[open] summary::before,.place-adv[open] summary::before{content:'▾ ';}
+.cast-look{font-size:10px;color:#6B6559;line-height:1.55;margin-top:3px;outline:none;
+  border-bottom:1.5px dashed transparent;word-break:break-word;}
+.cast-look:focus{border-bottom-color:var(--red);background:#FFFDF8;}
+.cast-ops{display:flex;gap:5px;margin-top:5px;}
+.cast-ops button{font-family:var(--font);font-size:10px;padding:2px 8px;border-radius:8px;
+  border:1.5px solid #DED1B6;background:var(--card);color:#5C584E;cursor:pointer;}
+.cast-ops button:hover{border-color:var(--ink);background:#FFF3D8;}
+.cast-ops button[disabled]{opacity:.5;cursor:progress;}
+.cast-empty{font-size:11.5px;color:var(--muted);line-height:1.7;}
+
+/* ---- 分镜卡里的「出场 / 场景」一行 ----
+   两个都是下拉框：里面列的就是开头那一份（本片所有人物 / 所有地方）。
+   用户挑就行，不用记名字、也不用怕「这个人到底是 p3 还是 p5」。
+   人物多选（勾），场景单选（下拉），末尾都能直接加一个。 */
+.shot-meta-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px;}
+.smr-lb{font-size:10px;font-weight:700;color:#8A8272;letter-spacing:1px;}
+/* 出场与场景之间用一条细线断开：不加的话「外婆 场景 老屋的檐廊」会连成一句读 */
+.smr-lb.sec{margin-left:4px;padding-left:9px;border-left:1.5px solid #E6DFCF;}
+
+/* 自定义下拉（原生 select 没法多选，multiple 又要按 Ctrl，手机更不行） */
+.pick{position:relative;}
+.pick summary{list-style:none;display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;line-height:1.6;color:#5C584E;background:#FFFDF6;
+  border:1.5px solid #E6DFCF;border-radius:8px;padding:2px 7px;cursor:pointer;max-width:240px;}
+.pick summary::-webkit-details-marker{display:none;}
+.pick summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pick summary i{font-style:normal;color:#B0A896;font-size:9px;flex:none;}
+.pick summary.empty{color:#B0A896;border-style:dashed;}
+.pick summary:hover,.pick[open] summary{border-color:var(--ink);color:var(--ink);}
+.pick[open] summary{border-color:var(--ink);background:#FFF3D8;}
+.pick-body{position:absolute;left:0;top:calc(100% + 5px);z-index:9;min-width:196px;
+  max-width:min(260px,78vw);
+  background:#FFFDF6;border:2px solid var(--ink);border-radius:12px;
+  box-shadow:3px 3px 0 var(--ink);padding:6px;display:flex;flex-direction:column;gap:1px;}
+.pick-hd{font-size:9.5px;color:var(--faint);padding:1px 5px 5px;letter-spacing:.5px;}
+.pick-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;
+  font-size:11.5px;color:var(--ink);cursor:pointer;}
+.pick-row:hover{background:#FFF3D8;}
+.pick-row.on{background:#FDF0DC;}
+.pick-row input{accent-color:#2F6B3C;width:13px;height:13px;flex:none;margin:0;cursor:pointer;}
+.pick-row .pk-name{flex:none;}
+.pick-row em{font-style:normal;font-size:9.5px;color:var(--faint);margin-left:auto;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pick-empty{font-size:10.5px;color:var(--faint);padding:4px 6px;line-height:1.6;}
+.pick-acts{margin-top:4px;border-top:1px dashed #E6DFCF;padding-top:4px;}
+.pick-acts button{font-family:var(--font);font-size:10.5px;color:#5C584E;background:none;
+  border:none;padding:3px 5px;cursor:pointer;text-align:left;width:100%;border-radius:7px;}
+.pick-acts button:hover{background:#FFF3D8;color:var(--ink);}
+.scene-sel{font-family:var(--font);font-size:11px;color:#5C584E;background:#FFFDF6;
+  border:1.5px solid #E6DFCF;border-radius:8px;padding:2px 6px;max-width:170px;
+  cursor:pointer;outline:none;}
+.scene-sel:hover{border-color:var(--ink);}
+.shot-meta-row .none{font-size:10.5px;color:var(--faint);}
+
+/* ---- 开场那份「地方」清单 ----
+   场景跟人物一样，先按每段判、再汇总成本片这一份；
+   开头不列出来的话，用户只能在一格一格的下拉里猜到底判出了几处。 */
+.cast-head.place-head{margin-top:13px;}
+.cast-head .dot.place{background:#7FB3D5;}
+.place-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;}
+.place-card{padding:8px 10px;border:2px solid #E6DFCF;border-radius:12px;background:#FFFDF6;
+  min-width:0;}
+.place-top{display:flex;align-items:baseline;gap:6px;}
+/* flex:1 + min-width:0 才真的会省略：只写 overflow:hidden 时，
+   名字照旧按内容宽度撑开，「旅游大巴发车点」会压到右边那个「1 格」标签上 */
+.place-name{font-size:12.5px;font-weight:700;outline:none;flex:1 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border-bottom:1.5px dashed transparent;}
+.place-name:focus{border-bottom-color:var(--red);}
+.place-card .cast-count{margin-left:auto;}
+.place-desc{font-size:11px;color:#6B6559;line-height:1.6;margin-top:3px;outline:none;
+  border-bottom:1.5px dashed transparent;word-break:break-word;}
+.place-desc:hover{border-bottom-color:#D8CFBC;}
+.place-desc.empty{color:#B9B1A1;}
+.place-anchor{font-size:9.5px;color:var(--faint);line-height:1.5;margin-top:3px;outline:none;
+  border-bottom:1.5px dashed transparent;word-break:break-word;}
+.place-desc:focus,.place-anchor:focus{border-bottom-color:var(--red);background:#FFFDF8;}
+.cast-count.zero{color:#9A9284;background:#F1ECE0;}
+
+/* 移出本片：小、淡、靠右 —— 是个退路，不该跟「出定妆图」抢注意力 */
+.cast-drop{margin-left:auto;align-self:center;flex:none;width:20px;height:20px;padding:0;
+  font-family:var(--font);font-size:10px;line-height:1;border-radius:50%;
+  border:1.5px solid #E6DFCF;background:transparent;color:#B0A896;cursor:pointer;}
+.cast-drop:hover{border-color:#C0392B;color:#C0392B;background:#FDF0DC;}
+
+/* 「也叫」：同一个人在不同段被写成「妈妈」「妈」。写出来用户才知道为什么并成一张卡 ——
+   想拆开就改名（名字不同就不再是同一个人）。 */
+.cast-aka{font-size:10px;color:#9A9182;margin-top:2px;}
+
+/* 某一格末尾的「＋」：给这一格补一个编剧没认出来的人 */
+
+/* 加人 / 加地方的小表单（复用 .en-mask + .en-dialog 的外壳） */
+.ap-dialog{max-width:420px;}
+.ap-dialog .ap-lb{display:block;font-size:11px;font-weight:700;color:#6B6559;margin-bottom:9px;}
+.ap-dialog .ap-lb input{display:block;width:100%;margin-top:4px;font-family:var(--font);
+  font-size:13px;padding:8px 10px;border:2px solid #DED5C2;border-radius:10px;
+  background:#FFFDF8;color:var(--ink);outline:none;}
+.ap-dialog .ap-lb input:focus{border-color:var(--ink);}
+.ap-dialog .ap-row{display:flex;gap:8px;}
+.ap-dialog .ap-row .ap-lb{flex:1;min-width:0;}
+
+/* ---- 加一个地点：用户自己补一个编剧没判出来的地方 ----
+   每一格单独写一句「外婆家的厨房」= 每格画出来都不是同一个厨房。
+   所以新增时就让模型写一句锚，之后这一片里所有用到它的格子共用同一句。 */
+.pl-dialog{max-width:460px;}
+.pl-list{max-height:44vh;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:2px 2px 0;}
+.pl-item{border:2px solid #E6DFCF;border-radius:12px;background:#FFFDF6;
+  padding:8px 10px;cursor:pointer;transition:border-color .12s,background .12s;}
+.pl-item:hover{border-color:var(--ink);background:#FFF3D8;}
+.pl-top{display:flex;align-items:baseline;gap:7px;}
+.pl-top b{font-size:12.5px;}
+.pl-top span{font-size:10px;color:#8A5A12;background:#FDF0DC;border-radius:7px;padding:0 6px;}
+.pl-desc{font-size:11px;color:#6B6559;margin-top:3px;line-height:1.6;}
+.pl-anchor{font-size:10px;color:var(--faint);line-height:1.55;margin-top:3px;word-break:break-word;}
+.pl-none{font-size:11.5px;color:var(--muted);line-height:1.85;padding:4px 2px;}
+
+@media(max-width:620px){
+  .cast-card{width:100%;}
+  .cast-face{width:46px;height:62px;}
+}
+
+@media(max-width:620px){
+  .edit-bar{gap:6px;padding:8px 10px;}
+  .edit-bar .eb-tip{display:none;}
+}
+
+/* ============================================================
+   制作队列页（2026-12-03）
+   ------------------------------------------------------------
+   只做「看 + 停 + 重试 + 移除记录」，不改变创作页的进度条与胶囊。
+   视觉沿用粘土卡片：纸色底、3px 墨线、错位实心阴影。
+   ============================================================ */
+.queue-head-acts{margin-left:auto;display:flex;gap:8px;align-items:center;padding-bottom:2px;}
+.queue-hbtn{font-family:var(--font);font-size:12px;font-weight:700;padding:7px 14px;
+  background:var(--card);border:2px solid var(--ink);border-radius:12px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .12s;}
+.queue-hbtn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.queue-hbtn.primary{background:var(--yellow);}
+.queue-hbtn[disabled]{opacity:.55;cursor:progress;}
+.queue-note{font-size:11.5px;color:var(--muted);line-height:1.7;margin:-8px 0 16px;}
+
+.queue-board{display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
+.queue-empty{padding:34px 20px;text-align:center;color:var(--muted);font-size:13px;
+  background:#FBF7EE;border:2px dashed #E0D5BD;border-radius:18px;line-height:1.9;}
+.queue-empty b{color:var(--ink);}
+
+.queue-card{background:var(--card);border:2.5px solid var(--ink);border-radius:18px;
+  box-shadow:5px 5px 0 rgba(45,42,38,.22);padding:14px 16px;}
+.queue-card.running{background:#FFFDF8;}
+.queue-card-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.queue-kind{font-size:11px;font-weight:700;letter-spacing:.5px;color:#5C584E;
+  background:#F3EDE0;border:1.5px solid #DED1B6;border-radius:8px;padding:2px 8px;}
+/* 成片方式：幻灯片 / 动起来。两种片子在同一条队列里，必须一眼分得清 */
+.queue-type{font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 8px;
+  border-radius:8px;border:1.5px solid var(--ink);white-space:nowrap;}
+.queue-type.ai{background:#E6F1FB;color:#185FA5;}
+.queue-type.slide{background:#F7E9C8;color:#8A5A12;}
+.queue-date{font-size:14px;font-weight:700;}
+.queue-style{font-size:11.5px;color:var(--muted);}
+.queue-status{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;
+  border-radius:9px;border:1.5px solid var(--ink);white-space:nowrap;}
+.queue-status.run{background:#E6F1FB;color:#185FA5;}
+.queue-status.queued{background:#FDF0DC;color:#8A5A12;}
+.queue-status.done{background:#EAF3E4;color:#3C7A2E;}
+.queue-status.failed{background:#FBE3DC;color:#A33A28;}
+.queue-status.canceled{background:#F1ECE0;color:#6B6559;}
+.queue-stage{font-size:12.5px;color:#5C584E;line-height:1.6;margin:8px 0 7px;}
+.queue-bar{height:12px;border:2px solid var(--ink);border-radius:8px;background:#F1E9D8;
+  overflow:hidden;}
+.queue-bar i{display:block;height:100%;background:var(--blue);border-right:2px solid var(--ink);
+  transition:width .35s ease;}
+.queue-card.done .queue-bar i{background:var(--green);}
+.queue-card.failed .queue-bar i{background:var(--red);}
+.queue-card.canceled .queue-bar i{background:#B9B1A1;}
+.queue-meta{font-size:11px;color:var(--faint);margin-top:5px;display:flex;gap:10px;flex-wrap:wrap;}
+.queue-meta b{color:var(--ink);}
+
+.queue-segs{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px;}
+.queue-seg{position:relative;width:58px;height:78px;border:2px solid #D9CFBC;border-radius:9px;
+  overflow:hidden;background:#F3EDE0;display:flex;align-items:center;justify-content:center;
+  flex:none;}
+.queue-seg video{width:100%;height:100%;object-fit:cover;display:block;background:#2D2A26;}
+.queue-seg-no{font-size:14px;font-weight:700;color:#B0A99C;}
+.queue-seg-state{position:absolute;left:0;right:0;bottom:0;font-size:8.5px;line-height:1.3;
+  text-align:center;padding:1px 2px;background:rgba(45,42,38,.72);color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.queue-seg.ok{border-color:#3C7A2E;}
+.queue-seg.run{border-color:#185FA5;box-shadow:0 0 0 2px #E6F1FB;}
+.queue-seg.retry{border-color:#8A5A12;}
+.queue-seg.fail{border-color:#A33A28;}
+.queue-seg.fail .queue-seg-state{background:rgba(163,58,40,.88);}
+.queue-seg .q-spin{width:10px;height:10px;border-width:2px;}
+
+.queue-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;
+  border-top:1.5px dashed #E6DFCF;}
+.queue-act{font-family:var(--font);font-size:11.5px;font-weight:700;padding:5px 12px;
+  background:var(--card);border:2px solid var(--ink);border-radius:10px;cursor:pointer;
+  box-shadow:2px 2px 0 var(--ink);transition:transform .12s;}
+.queue-act:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.queue-act.stop{background:#FBE3DC;}
+.queue-act.retry{background:var(--yellow);}
+.queue-act.open{background:#E6F1FB;}
+.queue-act.del{background:transparent;border-color:#D9CFBC;color:#8A8272;box-shadow:none;}
+.queue-act.del:hover{border-color:#A33A28;color:#A33A28;background:#FDF0DC;}
+.queue-act[disabled]{opacity:.55;cursor:progress;}
+
+.queue-history{margin-top:4px;}
+.queue-sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;}
+.queue-sec-head h3{font-size:16px;}
+.queue-sec-tip{font-size:11px;color:var(--faint);}
+.queue-hcard{display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+  background:#FFFDF8;border:2px solid #E6DFCF;border-radius:14px;padding:10px 13px;margin-bottom:8px;}
+.queue-hcard .queue-date{font-size:13px;}
+.queue-hcard .queue-stage{flex:1;min-width:160px;margin:0;font-size:11.5px;color:#6B6559;}
+.queue-hcard .queue-actions{margin:0;padding:0;border:0;flex:none;}
+.queue-hcard .queue-act{padding:4px 10px;font-size:11px;}
+
+@media(max-width:620px){
+  .queue-head-acts{margin-left:0;width:100%;}
+  .queue-head-acts .queue-hbtn{flex:1;}
+  .queue-hcard .queue-stage{min-width:100%;order:3;}
+  .queue-hcard .queue-status{margin-left:auto;}
+  .queue-seg{width:48px;height:66px;}
+}
